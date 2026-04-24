@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>冰箱贴生成器</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700;900&family=ZCOOL+KuaiLe&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f13;
+  --surface: #1a1a22;
+  --surface2: #22222e;
+  --border: rgba(255,255,255,0.08);
+  --accent: #f0a050;
+  --accent2: #50c0f0;
+  --text: #f0ede8;
+  --muted: #888;
+  --radius: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Serif SC', serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.header {
+  padding: 24px 20px 18px;
+  background: linear-gradient(160deg, #1e1810 0%, #0f0f13 100%);
+  border-bottom: 1px solid rgba(240,160,80,0.15);
+  position: relative; overflow: hidden;
+}
+.header::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+.header h1 {
+  font-family: 'ZCOOL KuaiLe', cursive;
+  font-size: 1.5rem; letter-spacing: 3px;
+  background: linear-gradient(135deg, #f0a050, #f0d090);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.header p { font-size: 0.75rem; color: var(--muted); margin-top: 4px; letter-spacing: 1px; }
+.container { max-width: 500px; margin: 0 auto; padding: 0 16px 60px; }
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  margin-top: 16px;
+}
+.section-title {
+  font-family: 'ZCOOL KuaiLe', cursive;
+  font-size: 0.9rem; color: var(--accent); letter-spacing: 2px;
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 7px;
+}
+.section-title::before {
+  content: ''; display: inline-block;
+  width: 3px; height: 14px;
+  background: var(--accent); border-radius: 2px;
+}
+/* Upload */
+.upload-zone {
+  border: 2px dashed rgba(240,160,80,0.3);
+  border-radius: 12px;
+  background: rgba(240,160,80,0.04);
+  min-height: 160px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(240,160,80,0.08); }
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-icon { font-size: 2.5rem; margin-bottom: 10px; pointer-events: none; }
+.upload-hint { font-size: 0.78rem; color: var(--muted); text-align: center; line-height: 1.7; pointer-events: none; }
+.upload-hint span { color: var(--accent); }
+.upload-preview { width: 100%; height: 200px; object-fit: cover; border-radius: 10px; display: none; }
+.upload-change {
+  position: absolute; bottom: 10px; right: 10px;
+  background: rgba(0,0,0,0.6); color: #fff;
+  font-size: 0.7rem; padding: 4px 10px; border-radius: 20px;
+  backdrop-filter: blur(4px); pointer-events: none; display: none;
+}
+/* Form */
+.form-row { margin-bottom: 11px; }
+label { font-size: 0.73rem; color: var(--muted); display: block; margin-bottom: 5px; letter-spacing: 0.5px; }
+input, textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Noto Serif SC', serif;
+  font-size: 0.88rem;
+  padding: 9px 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, textarea:focus { border-color: rgba(240,160,80,0.5); }
+textarea { resize: vertical; min-height: 60px; }
+input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.2); }
+/* Style buttons */
+.style-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.style-btn {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  padding: 11px 6px 9px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  transition: all 0.2s;
+  position: relative;
+}
+.style-btn:hover { border-color: rgba(240,160,80,0.4); transform: translateY(-1px); }
+.style-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(240,160,80,0.2), inset 0 0 20px rgba(240,160,80,0.05);
+}
+.style-btn .mat-icon { font-size: 1.5rem; line-height: 1; }
+.style-btn .mat-name { font-family: 'ZCOOL KuaiLe', cursive; font-size: 0.72rem; letter-spacing: 1px; }
+.style-btn .mat-tag { font-size: 0.58rem; color: var(--muted); }
+.style-btn.active .mat-name { color: var(--accent); }
+.swatch { width: 30px; height: 4px; border-radius: 2px; margin-top: 2px; }
+/* Prompt box */
+.prompt-box {
+  background: rgba(80,192,240,0.05);
+  border: 1px solid rgba(80,192,240,0.18);
+  border-radius: 10px;
+  padding: 13px; margin-top: 12px;
+  display: none;
+}
+.prompt-box.show { display: block; }
+.prompt-label { font-size: 0.67rem; color: var(--accent2); letter-spacing: 1px; margin-bottom: 7px; font-family: 'ZCOOL KuaiLe', cursive; }
+.prompt-text { font-size: 0.73rem; color: rgba(255,255,255,0.65); line-height: 1.75; word-break: break-all; }
+.prompt-copy {
+  margin-top: 10px;
+  background: rgba(80,192,240,0.1);
+  border: 1px solid rgba(80,192,240,0.25);
+  border-radius: 8px; color: var(--accent2);
+  font-size: 0.72rem; font-family: 'ZCOOL KuaiLe', cursive;
+  padding: 7px 14px; cursor: pointer; letter-spacing: 1px;
+  transition: background 0.2s; width: 100%;
+}
+.prompt-copy:hover { background: rgba(80,192,240,0.2); }
+.prompt-copy.copied { color: #60f0a0; border-color: rgba(96,240,160,0.3); background: rgba(96,240,160,0.08); }
+/* Gen button */
+.gen-btn {
+  width: 100%; padding: 15px;
+  background: linear-gradient(135deg, #c06020 0%, #f0a050 50%, #d07030 100%);
+  background-size: 200% 100%;
+  border: none; border-radius: var(--radius);
+  color: #fff; font-family: 'ZCOOL KuaiLe', cursive;
+  font-size: 1.05rem; letter-spacing: 3px;
+  cursor: pointer; margin-top: 16px;
+  box-shadow: 0 4px 24px rgba(240,160,80,0.3);
+  transition: all 0.25s; position: relative; overflow: hidden;
+}
+.gen-btn:hover { box-shadow: 0 8px 32px rgba(240,160,80,0.45); transform: translateY(-1px); background-position: right; }
+.gen-btn:active { transform: translateY(1px); box-shadow: none; }
+.gen-btn .shine {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 25%, rgba(255,255,255,0.2) 50%, transparent 75%);
+  transform: translateX(-100%); transition: transform 0.6s;
+}
+.gen-btn:hover .shine { transform: translateX(100%); }
+/* Preview */
+.preview-section { margin-top: 16px; }
+.preview-title { font-family: 'ZCOOL KuaiLe', cursive; font-size: 0.9rem; color: var(--accent); letter-spacing: 2px; margin-bottom: 14px; }
+.canvas-wrap {
+  display: flex; justify-content: center;
+  animation: floatIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275) both;
+}
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.9); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+#magnet-canvas {
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.3);
+  max-width: 100%; display: block;
+}
+.action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.action-btn {
+  padding: 12px; border-radius: 12px;
+  font-family: 'ZCOOL KuaiLe', cursive; font-size: 0.88rem; letter-spacing: 1px;
+  cursor: pointer; transition: all 0.2s; border: none;
+}
+.action-btn.primary {
+  background: linear-gradient(135deg, #1a3d80, #2a60c0);
+  color: #fff; box-shadow: 0 4px 16px rgba(42,96,192,0.3);
+}
+.action-btn.primary:hover { box-shadow: 0 8px 24px rgba(42,96,192,0.4); transform: translateY(-1px); }
+.action-btn.secondary {
+  background: var(--surface2); color: var(--muted);
+  border: 1px solid var(--border);
+}
+.action-btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+/* Toast */
+.toast {
+  position: fixed; bottom: 30px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(26,26,34,0.95); color: var(--text);
+  padding: 10px 22px; border-radius: 30px;
+  font-size: 0.8rem; border: 1px solid rgba(240,160,80,0.25);
+  opacity: 0; transition: all 0.3s; pointer-events: none;
+  backdrop-filter: blur(8px); white-space: nowrap; z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🧲 景点冰箱贴生成器</h1>
+  <p>上传实景照片 · 选材质风格 · 获取AI提示词 · 一键保存</p>
+</div>
+
+<div class="container">
+
+  <!-- Step 1 -->
+  <div class="section">
+    <div class="section-title">① 上传景点照片</div>
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="photoInput" accept="image/*">
+      <img class="upload-preview" id="photoPreview" alt="preview">
+      <div class="upload-icon" id="uploadIcon">🖼️</div>
+      <div class="upload-hint" id="uploadHint">
+        点击或拖拽上传实景照片<br><span>JPG / PNG / WEBP</span>
+      </div>
+      <div class="upload-change" id="uploadChange">点击更换</div>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="section">
+    <div class="section-title">② 填写旅行信息</div>
+    <div class="form-row">
+      <label>景点名称 *</label>
+      <input id="place" type="text" placeholder="西湖 · 故宫 · 九寨沟…" value="西湖">
+    </div>
+    <div class="form-row">
+      <label>旅行者名字</label>
+      <input id="traveler" type="text" placeholder="留下你的名字" value="旅行博主阿云">
+    </div>
+    <div class="form-row">
+      <label>旅行日期</label>
+      <input id="tdate" type="text" placeholder="2025.06.01">
+    </div>
+    <div class="form-row">
+      <label>心情 / 一句话</label>
+      <textarea id="mood" placeholder="记录这一刻的感受…">人间值得，此刻无忧</textarea>
+    </div>
+    <div class="form-row">
+      <label>Emoji 点缀</label>
+      <input id="emoji" type="text" placeholder="🌸🏔️🌊" value="🌊🌸">
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="section">
+    <div class="section-title">③ 选择材质风格</div>
+    <div class="style-buttons" id="styleButtons">
+
+      <button class="style-btn active" data-style="enamel">
+        <div class="mat-icon">🪔</div>
+        <div class="mat-name">搪瓷</div>
+        <div class="mat-tag">复古国货</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#e8392a,#f5b030)"></div>
+      </button>
+
+      <button class="style-btn" data-style="acrylic">
+        <div class="mat-icon">💠</div>
+        <div class="mat-name">亚克力</div>
+        <div class="mat-tag">透明晶感</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#60c0f0,#a0e0ff)"></div>
+      </button>
+
+      <button class="style-btn" data-style="resin">
+        <div class="mat-icon">🌸</div>
+        <div class="mat-name">滴胶</div>
+        <div class="mat-tag">晶莹立体</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#f090c0,#c070e0)"></div>
+      </button>
+
+      <button class="style-btn" data-style="woodblock">
+        <div class="mat-icon">🪵</div>
+        <div class="mat-name">木刻</div>
+        <div class="mat-tag">手工原木</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#c8903a,#8b5e28)"></div>
+      </button>
+
+      <button class="style-btn" data-style="tin">
+        <div class="mat-icon">🥫</div>
+        <div class="mat-name">马口铁</div>
+        <div class="mat-tag">复古铁皮</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#607080,#a0b8c8)"></div>
+      </button>
+
+      <button class="style-btn" data-style="rubber">
+        <div class="mat-icon">🧸</div>
+        <div class="mat-name">软磁贴</div>
+        <div class="mat-tag">软萌Q弹</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#60cc80,#40b060)"></div>
+      </button>
+
+      <button class="style-btn" data-style="ceramic">
+        <div class="mat-icon">🏺</div>
+        <div class="mat-name">陶瓷</div>
+        <div class="mat-tag">青花釉面</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#dce8f8,#b0c8e8)"></div>
+      </button>
+
+      <button class="style-btn" data-style="metal3d">
+        <div class="mat-icon">⚙️</div>
+        <div class="mat-name">金属浮雕</div>
+        <div class="mat-tag">立体压纹</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#d4a020,#f0c840)"></div>
+      </button>
+
+      <button class="style-btn" data-style="fabric">
+        <div class="mat-icon">🧵</div>
+        <div class="mat-name">刺绣布艺</div>
+        <div class="mat-tag">手工绣感</div>
+        <div class="swatch" style="background:linear-gradient(90deg,#b040a0,#8030c0)"></div>
+      </button>
+
+    </div>
+
+    <div class="prompt-box show" id="promptBox">
+      <div class="prompt-label">✦ AI 生成提示词 — 可用于 Midjourney / Stable Diffusion / DALL·E</div>
+      <div class="prompt-text" id="promptText"></div>
+      <button class="prompt-copy" id="promptCopy">📋 复制提示词</button>
+    </div>
+  </div>
+
+  <button class="gen-btn" id="genBtn">
+    <span class="shine"></span>✨ 生成冰箱贴
+  </button>
+
+  <div class="preview-section" id="previewSection">
+    <div class="section">
+      <div class="preview-title">✦ 预览效果</div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="magnet-canvas"></canvas>
+      </div>
+      <div class="action-row">
+        <button class="action-btn primary" id="saveBtn">📥 保存图片</button>
+        <button class="action-btn secondary" id="regenBtn">🔄 刷新预览</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Material configs ───────────────────────────────────────────────
+const MATERIALS = {
+  enamel: {
+    name:'搪瓷',
+    prompt:(p,m)=>`A vintage Chinese enamel fridge magnet souvenir of "${p}", bold flat socialist-realism illustration style, thick black outlines, vivid primary reds yellows greens, smooth enamel glaze texture with specular highlights, retro 1960s propaganda poster aesthetic, hand-painted folk art quality, glossy ceramic surface with subtle crackle, white product background, studio lighting. Mood: ${m||'warm nostalgic'}`,
+    bgTop:'#d42020', bgBot:'#e85020',
+    borderColor:'#ffd04a', borderW:5,
+    text1:'#fff5d8', text2:'#ffd04a',
+    font1:"'Ma Shan Zheng', cursive", font2:"'Noto Serif SC', serif",
+    badgeBg:'#ffd04a', badgeText:'#7a1800',
+    grain:true, pattern:'enamel',
+  },
+  acrylic: {
+    name:'亚克力',
+    prompt:(p,m)=>`A transparent acrylic fridge magnet of "${p}", crystal clear laser-cut resin, holographic iridescent shimmer, floating 3D depth effect, rainbow prismatic light refraction, minimal modern typography, clean edges with chamfer, product photography on white seamless background, macro detail shot. Mood: ${m||'clean modern'}`,
+    bgTop:'#b8e4ff', bgBot:'#7ec8f0',
+    borderColor:'rgba(255,255,255,0.85)', borderW:3,
+    text1:'#083a6a', text2:'#1060a0',
+    font1:"'Noto Serif SC', serif", font2:"'Noto Serif SC', serif",
+    badgeBg:'rgba(255,255,255,0.7)', badgeText:'#083a6a',
+    grain:false, pattern:'crystal',
+  },
+  resin: {
+    name:'滴胶',
+    prompt:(p,m)=>`A handmade epoxy resin dome fridge magnet of "${p}", kawaii cute style, encapsulated dried flowers glitter and foil inside clear resin, pastel pink lavender colors, 3D bubble convex surface, soft bokeh background, artisan craft photography, dreamy translucent layers, macro detail. Mood: ${m||'dreamy cute'}`,
+    bgTop:'#f8c8e8', bgBot:'#d898d0',
+    borderColor:'#e070b8', borderW:3,
+    text1:'#4a0830', text2:'#902060',
+    font1:"'ZCOOL KuaiLe', cursive", font2:"'ZCOOL KuaiLe', cursive",
+    badgeBg:'#e070b8', badgeText:'#fff',
+    grain:false, pattern:'resin',
+  },
+  woodblock: {
+    name:'木刻',
+    prompt:(p,m)=>`A hand-carved wooden fridge magnet of "${p}", natural walnut wood grain texture, laser-engraved relief illustration, burnt woodblock print, warm amber brown tones, artisan workshop aesthetic, fine woodworking craft, macro texture photography on linen. Mood: ${m||'rustic warm'}`,
+    bgTop:'#c07828', bgBot:'#8a5018',
+    borderColor:'#5a3008', borderW:6,
+    text1:'#fff8e0', text2:'#ffe8a0',
+    font1:"'ZCOOL XiaoWei', serif", font2:"'ZCOOL XiaoWei', serif",
+    badgeBg:'#5a3008', badgeText:'#ffe8a0',
+    grain:true, pattern:'wood',
+  },
+  tin: {
+    name:'马口铁',
+    prompt:(p,m)=>`A vintage tin lithograph fridge magnet of "${p}", 1950s American diner retro style, lithographic printing texture, slightly distressed aged metal, bold graphic colors with worn edges, antique tin advertising sign aesthetic, scratches and patina, collectible memorabilia, product photography. Mood: ${m||'retro nostalgic'}`,
+    bgTop:'#3a5060', bgBot:'#1a3040',
+    borderColor:'#88b0c8', borderW:4,
+    text1:'#f8f0d8', text2:'#f0d050',
+    font1:"'Noto Serif SC', serif", font2:"'ZCOOL KuaiLe', cursive",
+    badgeBg:'#f0d050', badgeText:'#182030',
+    grain:true, pattern:'tin',
+  },
+  rubber: {
+    name:'软磁贴',
+    prompt:(p,m)=>`A soft PVC rubber fridge magnet of "${p}", kawaii chibi character illustration, bright saturated candy colors, smooth matte flexible material, simple rounded cute shapes, children toy aesthetic, flat graphic design with drop shadow, product photography on pastel background. Mood: ${m||'playful fun'}`,
+    bgTop:'#40b860', bgBot:'#208840',
+    borderColor:'#10602a', borderW:3,
+    text1:'#ffffff', text2:'#d0ffd8',
+    font1:"'ZCOOL KuaiLe', cursive", font2:"'ZCOOL KuaiLe', cursive",
+    badgeBg:'#10602a', badgeText:'#d0ffd8',
+    grain:false, pattern:'rubber',
+  },
+  ceramic: {
+    name:'陶瓷',
+    prompt:(p,m)=>`A hand-painted blue and white porcelain ceramic fridge magnet tile of "${p}", traditional Jingdezhen blue celadon style, delicate brushwork illustrations, crackle glaze texture, classical Chinese blue willow pattern border, artisan kiln-fired quality, museum collectible, soft studio lighting. Mood: ${m||'elegant traditional'}`,
+    bgTop:'#eef4fc', bgBot:'#d4e4f8',
+    borderColor:'#1a3888', borderW:5,
+    text1:'#0e2866', text2:'#2040a0',
+    font1:"'ZCOOL XiaoWei', serif", font2:"'Noto Serif SC', serif",
+    badgeBg:'#1a3888', badgeText:'#eef4fc',
+    grain:true, pattern:'ceramic',
+  },
+  metal3d: {
+    name:'金属浮雕',
+    prompt:(p,m)=>`A luxury gold metal relief embossed fridge magnet of "${p}", die-cast zinc alloy antique gold finish, intricate 3D sculptural details, baroque ornamental border frame, heavy weight souvenir quality, dramatic raking sidelight showing depth and texture, dark background product photography, gallery collectible. Mood: ${m||'luxurious grand'}`,
+    bgTop:'#b87808', bgBot:'#7a5000',
+    borderColor:'#f0d060', borderW:4,
+    text1:'#fff8d0', text2:'#fce090',
+    font1:"'Ma Shan Zheng', cursive", font2:"'Noto Serif SC', serif",
+    badgeBg:'#f0d060', badgeText:'#5a3000',
+    grain:true, pattern:'emboss',
+  },
+  fabric: {
+    name:'刺绣布艺',
+    prompt:(p,m)=>`A fabric embroidered fridge magnet of "${p}", traditional Chinese silk cross-stitch needlework, colorful thread texture on linen backing, Suzhou embroidery style folk art, intricate hand-stitched floral motifs, warm textile craft, artisan market aesthetic, macro photography on wooden surface. Mood: ${m||'handmade cozy'}`,
+    bgTop:'#701890', bgBot:'#481060',
+    borderColor:'#e070c0', borderW:3,
+    text1:'#fff0ff', text2:'#f0b0e0',
+    font1:"'Ma Shan Zheng', cursive", font2:"'ZCOOL XiaoWei', serif",
+    badgeBg:'#e070c0', badgeText:'#300040',
+    grain:true, pattern:'fabric',
+  },
+};
+
+let currentStyle = 'enamel';
+let uploadedImage = null;
+const W=360, H=480;
+
+// ── Date ──
+const today=new Date();
+document.getElementById('tdate').value=`${today.getFullYear()}.${String(today.getMonth()+1).padStart(2,'0')}.${String(today.getDate()).padStart(2,'0')}`;
+
+// ── Upload ──
+const zone=document.getElementById('uploadZone');
+const pinput=document.getElementById('photoInput');
+const preview=document.getElementById('photoPreview');
+
+pinput.addEventListener('change', e=>{ if(e.target.files[0]) readFile(e.target.files[0]); });
+zone.addEventListener('dragover', e=>{e.preventDefault(); zone.classList.add('drag');});
+zone.addEventListener('dragleave', ()=>zone.classList.remove('drag'));
+zone.addEventListener('drop', e=>{
+  e.preventDefault(); zone.classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/')) readFile(f);
+});
+function readFile(file){
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      uploadedImage=img;
+      preview.src=ev.target.result; preview.style.display='block';
+      document.getElementById('uploadIcon').style.display='none';
+      document.getElementById('uploadHint').style.display='none';
+      document.getElementById('uploadChange').style.display='block';
+      toast('📷 照片上传成功！');
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+// ── Style buttons ──
+document.getElementById('styleButtons').addEventListener('click', e=>{
+  const btn=e.target.closest('.style-btn'); if(!btn) return;
+  document.querySelectorAll('.style-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentStyle=btn.dataset.style;
+  updatePrompt();
+});
+
+// ── Prompt ──
+function updatePrompt(){
+  const mat=MATERIALS[currentStyle];
+  const place=document.getElementById('place').value.trim()||'美丽景点';
+  const mood=document.getElementById('mood').value.trim();
+  document.getElementById('promptText').textContent=mat.prompt(place,mood);
+  document.getElementById('promptBox').classList.add('show');
+}
+document.getElementById('place').addEventListener('input',updatePrompt);
+document.getElementById('mood').addEventListener('input',updatePrompt);
+
+document.getElementById('promptCopy').addEventListener('click',()=>{
+  navigator.clipboard.writeText(document.getElementById('promptText').textContent).then(()=>{
+    const b=document.getElementById('promptCopy');
+    b.textContent='✅ 已复制！'; b.classList.add('copied');
+    setTimeout(()=>{b.textContent='📋 复制提示词'; b.classList.remove('copied');},2200);
+  });
+});
+
+// ── Canvas ──
+function rr(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r);
+  ctx.closePath();
+}
+
+function wrapText(ctx,text,x,y,maxW,lh){
+  if(!text) return 0;
+  let line='',lines=[];
+  for(const ch of text){
+    const t=line+ch;
+    if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=ch;}else line=t;
+  }
+  if(line) lines.push(line);
+  lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));
+  return lines.length;
+}
+
+function applyPattern(ctx,mat){
+  switch(mat.pattern){
+    case 'enamel':
+      ctx.save(); ctx.globalAlpha=0.07;
+      for(let i=0;i<H;i+=4){ctx.fillStyle='rgba(255,255,255,0.6)';ctx.fillRect(0,i,W,2);}
+      ctx.restore();
+      // border rings
+      rr(ctx,10,10,W-20,H-20,16); ctx.strokeStyle=mat.borderColor; ctx.lineWidth=mat.borderW; ctx.stroke();
+      rr(ctx,18,18,W-36,H-36,12); ctx.strokeStyle=mat.borderColor+'50'; ctx.lineWidth=1.5; ctx.stroke();
+      break;
+    case 'crystal':
+      const cg=ctx.createLinearGradient(0,0,W,H);
+      cg.addColorStop(0,'rgba(255,255,255,0.5)');
+      cg.addColorStop(0.4,'rgba(255,255,255,0.08)');
+      cg.addColorStop(1,'rgba(140,200,255,0.35)');
+      ctx.fillStyle=cg; ctx.fillRect(0,0,W,H);
+      rr(ctx,10,10,W-20,H-20,18); ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth=2.5; ctx.stroke();
+      // prism line
+      ctx.save(); ctx.globalAlpha=0.4;
+      ctx.strokeStyle='rgba(180,240,255,0.8)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(30,0); ctx.lineTo(0,50); ctx.stroke();
+      ctx.restore();
+      break;
+    case 'resin':
+      // dome highlight
+      const rg=ctx.createRadialGradient(W*0.38,H*0.3,10,W/2,H/2,W*0.7);
+      rg.addColorStop(0,'rgba(255,255,255,0.45)'); rg.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);
+      rr(ctx,10,10,W-20,H-20,24); ctx.strokeStyle=mat.borderColor; ctx.lineWidth=3; ctx.stroke();
+      // cute stars
+      ctx.font='14px serif'; ctx.fillStyle='rgba(255,255,255,0.5)';
+      [[25,35],[W-28,45],[22,H-28],[W-26,H-24]].forEach(([x,y])=>ctx.fillText('✦',x,y));
+      break;
+    case 'wood':
+      ctx.save(); ctx.globalAlpha=0.15;
+      for(let i=0;i<H;i+=7){
+        ctx.strokeStyle=i%14<7?'#3a1800':'#200800'; ctx.lineWidth=0.8;
+        ctx.beginPath(); ctx.moveTo(0,i+(Math.sin(i*0.3))*2); ctx.lineTo(W,i+(Math.sin(i*0.3+1))*2); ctx.stroke();
+      }
+      ctx.restore();
+      rr(ctx,10,10,W-20,H-20,6); ctx.strokeStyle=mat.borderColor; ctx.lineWidth=mat.borderW; ctx.stroke();
+      break;
+    case 'tin':
+      ctx.save(); ctx.globalAlpha=0.07;
+      for(let i=0;i<H;i+=3){ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(0,i,W,1);}
+      ctx.restore();
+      rr(ctx,8,8,W-16,H-16,14); ctx.strokeStyle=mat.borderColor; ctx.lineWidth=mat.borderW; ctx.stroke();
+      // worn edges
+      ctx.save(); ctx.globalAlpha=0.2;
+      ctx.fillStyle='#000';
+      [[0,0],[W,0],[0,H],[W,H]].forEach(([x,y])=>{
+        ctx.beginPath(); ctx.arc(x,y,28,0,Math.PI*2); ctx.fill();
+      });
+      ctx.restore();
+      break;
+    case 'rubber':
+      rr(ctx,12,12,W-24,H-24,26); ctx.strokeStyle=mat.borderColor; ctx.lineWidth=4; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.fill();
+      break;
+    case 'ceramic':
+      // slight crackle suggestion
+      ctx.save(); ctx.globalAlpha=0.04;
+      for(let i=0;i<50;i++){
+        ctx.strokeStyle='#1a3888'; ctx.lineWidth=0.5;
+        ctx.beginPath();
+        const sx=Math.random()*W, sy=Math.random()*H;
+        ctx.moveTo(sx,sy); ctx.lineTo(sx+Math.random()*20-10,sy+Math.random()*20-10); ctx.stroke();
+      }
+      ctx.restore();
+      // blue and white double border
+      rr(ctx,8,8,W-16,H-16,10); ctx.strokeStyle=mat.borderColor; ctx.lineWidth=mat.borderW; ctx.stroke();
+      rr(ctx,16,16,W-32,H-32,7); ctx.strokeStyle=mat.borderColor+'50'; ctx.lineWidth=1.5; ctx.stroke();
+      // corner motifs
+      ctx.fillStyle=mat.borderColor+'90'; ctx.font='14px serif';
+      [[12,20],[W-20,20],[12,H-10],[W-22,H-10]].forEach(([x,y])=>ctx.fillText('❋',x,y));
+      break;
+    case 'emboss':
+      // multi-ring emboss border
+      for(let s=0;s<=12;s+=6){
+        rr(ctx,s+6,s+6,W-12-2*s,H-12-2*s,20-s);
+        ctx.strokeStyle=s===6?mat.borderColor:`${mat.borderColor}55`; ctx.lineWidth=s===6?mat.borderW:1; ctx.stroke();
+      }
+      // corner ornaments
+      ctx.fillStyle=mat.borderColor+'99'; ctx.font='18px serif';
+      [[14,24],[W-26,24],[14,H-10],[W-28,H-10]].forEach(([x,y])=>ctx.fillText('❋',x,y));
+      break;
+    case 'fabric':
+      // weave texture
+      ctx.save(); ctx.globalAlpha=0.08;
+      for(let x=0;x<W;x+=5) for(let y=0;y<H;y+=5){
+        ctx.fillStyle=(x+y)%10<5?'rgba(255,255,255,0.6)':'rgba(0,0,0,0.4)';
+        ctx.fillRect(x,y,5,5);
+      }
+      ctx.restore();
+      rr(ctx,10,10,W-20,H-20,16); ctx.strokeStyle=mat.borderColor; ctx.lineWidth=3; ctx.stroke();
+      // stitch
+      ctx.save(); ctx.setLineDash([5,7]); ctx.strokeStyle=mat.text2+'70'; ctx.lineWidth=1.5;
+      rr(ctx,18,18,W-36,H-36,13); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+      break;
+  }
+}
+
+function addGrain(ctx){
+  const id=ctx.getImageData(0,0,W,H), d=id.data;
+  for(let i=0;i<d.length;i+=4){
+    const n=(Math.random()-0.5)*28;
+    d[i]+=n; d[i+1]+=n; d[i+2]+=n;
+  }
+  ctx.putImageData(id,0,0);
+}
+
+function generate(){
+  const place=document.getElementById('place').value.trim()||'未知景点';
+  const name=document.getElementById('traveler').value.trim();
+  const date=document.getElementById('tdate').value.trim();
+  const mood=document.getElementById('mood').value.trim();
+  const emoji=document.getElementById('emoji').value.trim();
+  const mat=MATERIALS[currentStyle];
+
+  const canvas=document.getElementById('magnet-canvas');
+  const dpr=Math.min(window.devicePixelRatio||2,2);
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  const maxW=Math.min(W, window.innerWidth-56);
+  canvas.style.width=maxW+'px'; canvas.style.height=(maxW*H/W)+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+
+  // Clip card shape
+  rr(ctx,0,0,W,H,22);
+  ctx.save(); ctx.clip();
+
+  // Background
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,mat.bgTop); bg.addColorStop(1,mat.bgBot);
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // Photo area height
+  const photoH=274;
+
+  if(uploadedImage){
+    ctx.save();
+    rr(ctx,0,0,W,photoH+10,0); ctx.clip();
+    const iW=uploadedImage.width, iH=uploadedImage.height;
+    const sc=Math.max(W/iW,(photoH)/iH);
+    const dw=iW*sc, dh=iH*sc;
+    ctx.drawImage(uploadedImage,(W-dw)/2,(photoH-dh)/2,dw,dh);
+    ctx.restore();
+    // fade bottom
+    const fade=ctx.createLinearGradient(0,photoH-90,0,photoH+20);
+    fade.addColorStop(0,'rgba(0,0,0,0)'); fade.addColorStop(1,mat.bgBot+'f0');
+    ctx.fillStyle=fade; ctx.fillRect(0,photoH-90,W,110);
+  } else {
+    // no photo: color gradient + emoji
+    const ph=ctx.createLinearGradient(0,0,W,photoH);
+    ph.addColorStop(0,mat.bgTop+'dd'); ph.addColorStop(1,mat.bgBot);
+    ctx.fillStyle=ph; ctx.fillRect(0,0,W,photoH);
+    ctx.font='76px serif'; ctx.textAlign='center';
+    ctx.fillText(emoji||'🏞️',W/2,photoH/2+26);
+  }
+
+  // Material pattern + border
+  applyPattern(ctx,mat);
+
+  // ── Text area ──
+  const startY=photoH+18; let cy=startY;
+
+  // Place
+  ctx.shadowColor=mat.borderColor; ctx.shadowBlur=14;
+  ctx.font=`bold 30px ${mat.font1}`;
+  ctx.textAlign='center'; ctx.fillStyle=mat.text1;
+  const pl=wrapText(ctx,place,W/2,cy,W-50,36);
+  cy+=pl*36+6; ctx.shadowBlur=0;
+
+  // Divider
+  ctx.strokeStyle=mat.borderColor+'80'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(W/2-65,cy); ctx.lineTo(W/2+65,cy); ctx.stroke();
+  cy+=14;
+
+  // Name + date
+  const sub=[name&&`✍ ${name}`, date&&`📅 ${date}`].filter(Boolean).join('  ·  ');
+  if(sub){
+    ctx.font=`13.5px ${mat.font2}`; ctx.fillStyle=mat.text2; ctx.textAlign='center';
+    ctx.fillText(sub,W/2,cy); cy+=22;
+  }
+
+  // Mood
+  if(mood){
+    ctx.font=`12.5px ${mat.font2}`; ctx.fillStyle=mat.text2+'cc'; ctx.textAlign='center';
+    wrapText(ctx,`「${mood}」`,W/2,cy,W-60,20);
+  }
+
+  // Bottom badge
+  const bw=108,bh=22,bx=(W-bw)/2,by=H-30;
+  rr(ctx,bx,by,bw,bh,11); ctx.fillStyle=mat.badgeBg; ctx.fill();
+  ctx.font=`bold 10px 'Noto Serif SC',serif`;
+  ctx.textAlign='center'; ctx.fillStyle=mat.badgeText;
+  ctx.fillText(`${mat.name} · 旅行纪念`,W/2,by+15);
+
+  ctx.restore(); // unclip card
+
+  // Outer glow border
+  rr(ctx,2,2,W-4,H-4,21);
+  ctx.strokeStyle=mat.borderColor+'80'; ctx.lineWidth=2; ctx.stroke();
+
+  if(mat.grain) addGrain(ctx);
+}
+
+// ── Buttons ──
+document.getElementById('genBtn').addEventListener('click',()=>{
+  generate(); updatePrompt();
+  const cw=document.getElementById('canvasWrap');
+  cw.style.animation='none'; void cw.offsetWidth; cw.style.animation='floatIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275) both';
+  document.getElementById('previewSection').scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+document.getElementById('regenBtn').addEventListener('click',generate);
+document.getElementById('saveBtn').addEventListener('click',()=>{
+  generate();
+  const canvas=document.getElementById('magnet-canvas');
+  const place=document.getElementById('place').value.trim()||'景点';
+  const date=document.getElementById('tdate').value.trim()||'旅行';
+  const link=document.createElement('a');
+  link.download=`${MATERIALS[currentStyle].name}冰箱贴_${place}_${date}.png`;
+  link.href=canvas.toDataURL('image/png'); link.click();
+  toast('💾 冰箱贴已保存！');
+});
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── Init ──
+updatePrompt();
+generate();
+</script>
+</body>
+</html>
